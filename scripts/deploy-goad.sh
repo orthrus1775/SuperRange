@@ -177,8 +177,6 @@ if [ ! -f "$LIN_TF_PATH" ]; then
     echo -e "${RED}Error: linux terraform file not found at: $LIN_TF_PATH${NC}"
     # exit 1
 fi
-sed -i '/size[[:space:]]*=[[:space:]]*string/a\    volume_size        = number' $LIN_TF_PATH
-sed -i '/key_name = "{{lab_identifier}}-linux-keypair"/a\  \n  # Add this root_block_device block\n  root_block_device {\n    volume_size = each.value.volume_size\n    tags = {\n      Name = "Range-1-${each.value.name}-root"\n      Lab = "{{lab_identifier}}"\n    }\n  }' $LIN_TF_PATH
 
 SCRIPTS_PATH=$(pwd)/scripts/
 AWS_SCRIPT=${SCRIPTS_PATH}/setup_aws.sh
@@ -209,8 +207,8 @@ if [ ! -f "$WS01_CONF" ]; then
     echo -e "${RED}Error: WS01 config.json not found at: $WS01_CONF${NC}"
     exit 1
 fi
-jq '.lab_extension.hosts[].security = []' $WS01_CONF > temp.json 
-mv $WS01/temp.json $WS01_CONF
+jq '.lab_extension.hosts[].security = []' $WS01_CONF > "$WS01_DIR/temp.json"
+mv "$WS01_DIR/temp.json" $WS01_CONF
 
 if [ ! -f "globalsettings.ini" ]; then
     echo -e "${RED}Error: Could not find glovalsettings.ini${NC}"
@@ -219,19 +217,12 @@ fi
 sed -i 's/keyboard_layouts=\["0000040C", "00000409"\]/keyboard_layouts=\["00000409"\]/g' globalsettings.ini
 # echo "rangeid=range$RANGE_ID" >> globalsettings.ini
 
-read -p "Validate setting"
-
 # Deploy GOAD Light with a Windows 10 workstation and attackboxes extension
 echo -e "${YELLOW}Deploying GOAD Light with Windows 10 workstation and attackboxes...${NC}"
-echo "Modify goad.py..."
 ./goad.sh -t install -l GOAD-Light -p aws -m local -e ws01 -e attackboxes
-# ./goad.sh -t install -l GOAD-Light -p aws -m local -e ws01
 
-# Wait for deployment to complete
-echo -e "${GREEN}GOAD deployment started. Waiting for completion...${NC}"
-
-# Check if deployment was successful
-if [ $? -eq 0 ]; then
+GOAD_EXIT=$?
+if [ $GOAD_EXIT -eq 0 ]; then
     echo -e "${GREEN}GOAD deployed successfully for Range ${RANGE_ID}.${NC}"
 
     # Set up VPC peering so the shared WireGuard server can route to this range

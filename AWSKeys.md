@@ -77,14 +77,25 @@ You should see your account ID and user ARN. If so, you are ready to deploy.
 
 ## Step 7: Set the Key Pair Variable
 
-SuperRange also needs an EC2 key pair name (for SSH access to deployed instances). If you do not have one:
+SuperRange also needs an EC2 key pair name (for SSH access to deployed instances).
+
+### Option A: AWS Console
 
 1. In the AWS Console, go to **EC2** → **Key Pairs** → **Create key pair**
 2. Name it (e.g. `superrange-key`), select **RSA**, format **.pem**
 3. Download the `.pem` file and store it somewhere safe (e.g. `~/.ssh/superrange-key.pem`)
 4. Set the permissions: `chmod 400 ~/.ssh/superrange-key.pem`
 
-Then export the key pair name before deploying:
+### Option B: AWS CLI
+
+```bash
+aws ec2 create-key-pair --key-name superrange-key --query 'KeyMaterial' --output text > ~/.ssh/superrange-key.pem
+chmod 400 ~/.ssh/superrange-key.pem
+```
+
+> AWS only provides the private key once at creation — it is not stored on their side. Keep the `.pem` file safe.
+
+### Export the key pair name before deploying
 
 ```bash
 export TF_VAR_aws_key_pair="superrange-key"

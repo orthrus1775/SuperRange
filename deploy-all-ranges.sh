@@ -69,16 +69,16 @@ check_prerequisites() {
 # Get AWS configuration from user
 get_aws_config() {
     echo -e "${GREEN}AWS Configuration${NC}"
-    
+
     # Get AWS key pair
     read -p "Enter AWS key pair name: " AWS_KEY_PAIR
-    
+
     # Get AWS region
     read -p "Enter AWS region (default: us-east-1): " AWS_REGION
     AWS_REGION=${AWS_REGION:-us-east-1}
     read -p "Enter AWS region (default: us-east-1a): " AWS_ZONE
     AWS_ZONE=${AWS_ZONE:-us-east-1a}
-    
+
     # Export as environment variables
     export TF_VAR_aws_key_pair="$AWS_KEY_PAIR"
     export TF_VAR_aws_region="$AWS_REGION"

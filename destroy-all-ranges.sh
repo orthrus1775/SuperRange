@@ -89,11 +89,22 @@ destroy_all_ranges() {
     done
     
     echo -e "${GREEN}All ranges destroyed successfully.${NC}"
-    
+
     # Update dashboard
     if [ -f "./scripts/generate-dashboard.sh" ]; then
         ./scripts/generate-dashboard.sh
         echo -e "${GREEN}Dashboard updated at: ./dashboard/index.html${NC}"
+    fi
+
+    # Offer to destroy shared infrastructure (WireGuard + Ansible controller + hub VPC)
+    if [ -f "shared-infra-state.json" ]; then
+        echo ""
+        read -p "Also destroy shared infrastructure (WireGuard server + Ansible controller + hub VPC)? (y/n): " destroy_shared
+        if [ "$destroy_shared" = "y" ]; then
+            ./scripts/destroy-shared-infra.sh
+        else
+            echo -e "${YELLOW}Shared infrastructure kept. Run ./scripts/destroy-shared-infra.sh to remove it later.${NC}"
+        fi
     fi
 }
 
