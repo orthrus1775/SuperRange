@@ -1,391 +1,174 @@
 #!/bin/bash
-# generate-dashboard.sh - Generate a dashboard for all ranges
+# generate-dashboard.sh - Generate a dashboard for all deployed ranges
 
-# NEEDS TO BE FIXED IN THE FUTURE
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+NC='\033[0m'
 
-set -e # Exit on any error
-
-# Check if arguments are provided
-if [ $# -lt 1 ]; then
-    echo "Usage: $0 <range1> <range2> ... <base-dir>"
-    exit 1
-fi
-
-# Extract the base directory from the last argument
-BASE_DIR="${@: -1}"
-
-# Get ranges (all arguments except the last one)
-RANGES=("${@:1:$#-1}")
-
-echo "Generating dashboard for ranges: ${RANGES[*]}"
-echo "Base directory: $BASE_DIR"
-
-# Create dashboard directory
 DASHBOARD_DIR="./dashboard"
+SHARED_STATE_FILE="shared-infra-state.json"
+
 mkdir -p "$DASHBOARD_DIR"
 
-# Generate dashboard HTML
-cat > "${DASHBOARD_DIR}/index.html" <<EOF
+# Discover all deployed ranges by scanning ranges/ for valid config files
+RANGES=()
+if [ -d "ranges" ]; then
+    for dir in ranges/range*/; do
+        range_id="${dir#ranges/range}"
+        range_id="${range_id%/}"
+        if [ -f "${dir}range-config.json" ]; then
+            RANGES+=("$range_id")
+        fi
+    done
+fi
+
+# Sort numerically
+IFS=$'\n' RANGES=($(sort -n <<<"${RANGES[*]}")); unset IFS
+
+# WireGuard server public IP from shared infra state if available
+WG_SERVER_IP="(deploy shared infra to get IP)"
+if [ -f "$SHARED_STATE_FILE" ]; then
+    WG_SERVER_IP=$(jq -r '.wireguard_public_ip // "(not deployed)"' "$SHARED_STATE_FILE")
+fi
+
+echo -e "${GREEN}Generating dashboard for ${#RANGES[@]} range(s)...${NC}"
+
+cat > "${DASHBOARD_DIR}/index.html" <<HTMLEOF
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GOAD Multi-Range Dashboard</title>
+    <title>SuperRange Dashboard</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-            color: #333;
-        }
-        h1, h2, h3 {
-            color: #2c3e50;
-        }
-        .dashboard {
-            margin-top: 20px;
-        }
-        .range-card {
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            padding: 15px;
-            margin-bottom: 20px;
-            background-color: #f9f9f9;
-        }
-        .range-card h2 {
-            margin-top: 0;
-            border-bottom: 1px solid #ddd;
-            padding-bottom: 10px;
-        }
-        .section {
-            margin-bottom: 15px;
-        }
-        .section h3 {
-            margin-bottom: 10px;
-        }
-        .status {
-            display: inline-block;
-            padding: 3px 8px;
-            border-radius: 3px;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        .status-deployed {
-            background-color: #d4edda;
-            color: #155724;
-        }
-        .status-failed {
-            background-color: #f8d7da;
-            color: #721c24;
-        }
-        .status-pending {
-            background-color: #fff3cd;
-            color: #856404;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 15px;
-        }
-        th, td {
-            padding: 8px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
-        }
-        th {
-            background-color: #f2f2f2;
-        }
-        .command {
-            background-color: #f8f8f8;
-            padding: 5px;
-            border-radius: 3px;
-            font-family: monospace;
-        }
-        .commands-list {
-            max-height: 200px;
-            overflow-y: auto;
-            border: 1px solid #ddd;
-            border-radius: 3px;
-            padding: 10px;
-            background-color: #fff;
-        }
-        .footer {
-            margin-top: 30px;
-            text-align: center;
-            font-size: 14px;
-            color: #666;
-        }
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; line-height: 1.5; max-width: 1200px; margin: 0 auto; padding: 20px; color: #333; background: #f4f6f8; }
+        h1 { color: #1a252f; margin-bottom: 4px; }
+        .meta { color: #666; font-size: 14px; margin-bottom: 24px; }
+        .infra-banner { background: #1a252f; color: #fff; border-radius: 6px; padding: 14px 18px; margin-bottom: 24px; font-size: 14px; }
+        .infra-banner strong { color: #58d68d; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 20px; }
+        .card { background: #fff; border-radius: 6px; border: 1px solid #dde1e7; padding: 18px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 14px; }
+        .card-header h2 { margin: 0; font-size: 17px; color: #1a252f; }
+        .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .badge-deployed { background: #d4edda; color: #155724; }
+        .badge-pending  { background: #fff3cd; color: #856404; }
+        .badge-failed   { background: #f8d7da; color: #721c24; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+        th { background: #f2f4f7; text-align: left; padding: 6px 8px; font-size: 12px; color: #555; }
+        td { padding: 6px 8px; border-bottom: 1px solid #f0f0f0; }
+        td:first-child { font-weight: bold; width: 38%; }
+        .wg-box { background: #eaf4fb; border: 1px solid #aed6f1; border-radius: 4px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
+        .wg-box code { background: #d6eaf8; padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+        .section-title { font-size: 13px; font-weight: bold; color: #555; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .4px; }
+        .docs-link { font-size: 13px; }
+        .footer { margin-top: 32px; text-align: center; font-size: 13px; color: #999; }
+        @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
-    <h1>GOAD Multi-Range Dashboard</h1>
-    <p>Generated: $(date)</p>
-    
-    <div class="dashboard">
-EOF
+    <h1>SuperRange Dashboard</h1>
+    <div class="meta">Generated: $(date -u +"%Y-%m-%d %H:%M UTC") &nbsp;|&nbsp; Ranges deployed: ${#RANGES[@]}</div>
 
-# Add each range to the dashboard
-for RANGE in "${RANGES[@]}"; do
-    RANGE_DIR="${BASE_DIR}/${RANGE}"
-    CONFIG_FILE="${RANGE_DIR}/range-config.json"
-    GOAD_SUMMARY="${RANGE_DIR}/goad-summary.txt"
-    UBUNTU_SUMMARY="${RANGE_DIR}/ubuntu-summary.txt"
-    UBUNTU_OUTPUT="${RANGE_DIR}/ubuntu-output.json"
-    
-    # Skip if config file doesn't exist
-    if [ ! -f "$CONFIG_FILE" ]; then
-        echo "Skipping range $RANGE - config file not found"
-        continue
-    fi
-    
-    # Load configuration
+    <div class="infra-banner">
+        WireGuard server: <strong>${WG_SERVER_IP}:51820</strong>
+        &nbsp;&mdash;&nbsp; Student configs in <code>configs/wireguard/studentN.conf</code>
+        &nbsp;&mdash;&nbsp; Run <code>./scripts/fetch-wg-configs.sh &lt;ssh-key&gt;</code> to download
+    </div>
+
+    <div class="grid">
+HTMLEOF
+
+if [ ${#RANGES[@]} -eq 0 ]; then
+    echo '        <p>No deployed ranges found. Run <code>./deploy-all-ranges.sh</code> to get started.</p>' >> "${DASHBOARD_DIR}/index.html"
+fi
+
+for RANGE_ID in "${RANGES[@]}"; do
+    CONFIG_FILE="ranges/range${RANGE_ID}/range-config.json"
+    DOCS_DIR="ranges/range${RANGE_ID}/docs"
+
     RANGE_NUM=$(jq -r '.range_number' "$CONFIG_FILE")
     AWS_REGION=$(jq -r '.aws_region' "$CONFIG_FILE")
-    GOAD_CIDR=$(jq -r '.goad_cidr' "$CONFIG_FILE")
-    UBUNTU_SUBNET=$(jq -r '.ubuntu_subnet' "$CONFIG_FILE")
-    ENABLE_DESKTOP=$(jq -r '.enable_desktop' "$CONFIG_FILE")
-    INSTALL_RDP=$(jq -r '.install_rdp' "$CONFIG_FILE")
-    
-    # Start range card
-    cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-        <div class="range-card">
-            <h2>Range: ${RANGE} (#${RANGE_NUM})</h2>
-            
-            <div class="section">
-                <h3>Configuration</h3>
-                <table>
-                    <tr>
-                        <th>AWS Region</th>
-                        <td>${AWS_REGION}</td>
-                    </tr>
-                    <tr>
-                        <th>GOAD Network</th>
-                        <td>${GOAD_CIDR}</td>
-                    </tr>
-                    <tr>
-                        <th>Ubuntu Network</th>
-                        <td>${UBUNTU_SUBNET}</td>
-                    </tr>
-                    <tr>
-                        <th>Desktop Environment</th>
-                        <td>$([ "$ENABLE_DESKTOP" == "true" ] && echo "Enabled" || echo "Disabled")</td>
-                    </tr>
-                    <tr>
-                        <th>RDP Access</th>
-                        <td>$([ "$INSTALL_RDP" == "true" ] && echo "Enabled" || echo "Disabled")</td>
-                    </tr>
-                </table>
-            </div>
-EOF
+    GOAD_NETWORK=$(jq -r '.goad_network' "$CONFIG_FILE")
+    ENABLE_DESKTOP=$(jq -r '.desktop_environment.enabled' "$CONFIG_FILE")
+    ENABLE_RDP=$(jq -r '.rdp_access.enabled' "$CONFIG_FILE")
+    WG_TUNNEL_IP=$(jq -r '.wireguard.tunnel_ip // "172.16.100.'$((RANGE_NUM + 1))'"' "$CONFIG_FILE")
+    PEERING_ID=$(jq -r '.vpc_peering_id // ""' "$CONFIG_FILE")
 
-    # Add GOAD section if available
-    if [ -f "$GOAD_SUMMARY" ]; then
-        # Check deployment status from deployment-status.json
-        GOAD_STATUS="Unknown"
-        if [ -f "deployment-status.json" ]; then
-            GOAD_STATUS=$(jq -r ".ranges[\"$RANGE\"].goad_status // \"Unknown\"" deployment-status.json)
-        fi
-        
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-            <div class="section">
-                <h3>GOAD-Light Environment <span class="status status-$([ "$GOAD_STATUS" == "deployed" ] && echo "deployed" || echo "failed")">${GOAD_STATUS}</span></h3>
-                <table>
-                    <tr>
-                        <th>Parent Domain</th>
-                        <td>sevenkingdoms.local</td>
-                    </tr>
-                    <tr>
-                        <th>Child Domain</th>
-                        <td>north.sevenkingdoms.local</td>
-                    </tr>
-                    <tr>
-                        <th>Servers</th>
-                        <td>
-                            <ul>
-                                <li>DC1 (kingslanding): ${GOAD_CIDR%.*}.10</li>
-                                <li>DC2 (winterfell): ${GOAD_CIDR%.*}.11</li>
-                                <li>SRV (castelblack): ${GOAD_CIDR%.*}.22</li>
-                            </ul>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th>Credentials</th>
-                        <td>Username: Administrator<br>Password: Password123!</td>
-                    </tr>
-                </table>
-                
-                <h4>Public Access</h4>
-                <div class="commands-list">
-EOF
-
-        # Extract public IPs from GOAD instances file
-        GOAD_INSTANCES="${RANGE_DIR}/goad-instances.json"
-        if [ -f "$GOAD_INSTANCES" ]; then
-            IPS=$(jq -r '.[][] | select(.[3][0] != null) | "\(.[3][0]): \(.[2])"' "$GOAD_INSTANCES")
-            if [ -n "$IPS" ]; then
-                echo "                    <ul>" >> "${DASHBOARD_DIR}/index.html"
-                while IFS= read -r LINE; do
-                    echo "                        <li>${LINE}</li>" >> "${DASHBOARD_DIR}/index.html"
-                done <<< "$IPS"
-                echo "                    </ul>" >> "${DASHBOARD_DIR}/index.html"
-            else
-                echo "                    <p>No public IPs available.</p>" >> "${DASHBOARD_DIR}/index.html"
-            fi
-        else
-            echo "                    <p>GOAD instances information not available.</p>" >> "${DASHBOARD_DIR}/index.html"
-        fi
-        
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-                </div>
-                
-                <h4>Documentation</h4>
-                <a href="${RANGE}/docs/index.html" target="_blank">View GOAD Documentation</a>
-            </div>
-EOF
+    # Derive status badge
+    RANGE_STATUS="deployed"
+    if [ -n "$PEERING_ID" ]; then
+        STATUS_BADGE='<span class="badge badge-deployed">VPC Peered</span>'
     else
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-            <div class="section">
-                <h3>GOAD-Light Environment <span class="status status-pending">Not Deployed</span></h3>
-                <p>GOAD-Light has not been deployed for this range yet.</p>
-            </div>
-EOF
+        STATUS_BADGE='<span class="badge badge-pending">No Peering</span>'
     fi
-    
-    # Add Ubuntu section if available
-    if [ -f "$UBUNTU_OUTPUT" ]; then
-        # Check deployment status from deployment-status.json
-        UBUNTU_STATUS="Unknown"
-        if [ -f "deployment-status.json" ]; then
-            UBUNTU_STATUS=$(jq -r ".ranges[\"$RANGE\"].ubuntu_status // \"Unknown\"" deployment-status.json)
-        fi
-        
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-            <div class="section">
-                <h3>Ubuntu Servers <span class="status status-$([ "$UBUNTU_STATUS" == "deployed" ] && echo "deployed" || echo "failed")">${UBUNTU_STATUS}</span></h3>
-                
-                <h4>Server Information</h4>
-                <table>
-                    <tr>
-                        <th>Server</th>
-                        <th>Private IP</th>
-                        <th>Public IP</th>
-                    </tr>
-EOF
 
-        # Add server information
-        PRIVATE_IPS=$(jq -r '.private_ips.value[]' "$UBUNTU_OUTPUT")
-        PUBLIC_IPS=$(jq -r '.public_ips.value[]' "$UBUNTU_OUTPUT")
-        
-        i=1
-        while IFS= read -r PRIVATE_IP <&3 && IFS= read -r PUBLIC_IP <&4; do
-            cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-                    <tr>
-                        <td>Ubuntu ${i}</td>
-                        <td>${PRIVATE_IP}</td>
-                        <td>${PUBLIC_IP}</td>
-                    </tr>
-EOF
-            i=$((i+1))
-        done 3< <(echo "$PRIVATE_IPS") 4< <(echo "$PUBLIC_IPS")
-        
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-                </table>
-                
-                <h4>SSH Access</h4>
-                <div class="commands-list">
-EOF
+    DC1_IP="192.168.${RANGE_NUM}.10"
+    DC2_IP="192.168.${RANGE_NUM}.11"
+    SRV_IP="192.168.${RANGE_NUM}.22"
+    WS01_IP="192.168.${RANGE_NUM}.31"
+    AB1_IP="192.168.${RANGE_NUM}.50"
+    AB2_IP="192.168.${RANGE_NUM}.51"
+    AB3_IP="192.168.${RANGE_NUM}.52"
 
-        # Add SSH commands
-        SSH_COMMANDS=$(jq -r '.ssh_commands.value[]' "$UBUNTU_OUTPUT")
-        if [ -n "$SSH_COMMANDS" ]; then
-            echo "                    <ul>" >> "${DASHBOARD_DIR}/index.html"
-            while IFS= read -r CMD; do
-                echo "                        <li><code class=\"command\">${CMD}</code></li>" >> "${DASHBOARD_DIR}/index.html"
-            done <<< "$SSH_COMMANDS"
-            echo "                    </ul>" >> "${DASHBOARD_DIR}/index.html"
-        else
-            echo "                    <p>No SSH commands available.</p>" >> "${DASHBOARD_DIR}/index.html"
-        fi
-        
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-                </div>
-EOF
-
-        # Add RDP information if enabled
-        if [ "$INSTALL_RDP" == "true" ]; then
-            cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-                <h4>RDP Access</h4>
-                <div class="commands-list">
-                    <ul>
-EOF
-
-            # Add RDP commands
-            RDP_COMMANDS=$(jq -r '.rdp_commands.value[]' "$UBUNTU_OUTPUT")
-            while IFS= read -r CMD; do
-                echo "                        <li>${CMD}</li>" >> "${DASHBOARD_DIR}/index.html"
-            done <<< "$RDP_COMMANDS"
-            
-            cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-                    </ul>
-                </div>
-EOF
-        fi
-        
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
+    cat >> "${DASHBOARD_DIR}/index.html" <<CARDEOF
+        <div class="card">
+            <div class="card-header">
+                <h2>Range ${RANGE_ID} &nbsp;<small style="font-weight:normal;color:#888;">${GOAD_NETWORK}</small></h2>
+                ${STATUS_BADGE}
             </div>
-EOF
-    else
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-            <div class="section">
-                <h3>Ubuntu Servers <span class="status status-pending">Not Deployed</span></h3>
-                <p>Ubuntu servers have not been deployed for this range yet.</p>
+
+            <div class="wg-box">
+                <strong>WireGuard:</strong> give student <code>student${RANGE_NUM}.conf</code>
+                &nbsp;&mdash;&nbsp; tunnel IP <code>${WG_TUNNEL_IP}</code>
+                &nbsp;&mdash;&nbsp; routes to <code>${GOAD_NETWORK}</code>
             </div>
-EOF
+
+            <div class="section-title">Configuration</div>
+            <table>
+                <tr><th>AWS Region</th><td>${AWS_REGION}</td></tr>
+                <tr><th>GOAD Network</th><td>${GOAD_NETWORK}</td></tr>
+                <tr><th>Desktop</th><td>$([ "$ENABLE_DESKTOP" == "true" ] && echo "Enabled" || echo "Disabled")</td></tr>
+                <tr><th>RDP</th><td>$([ "$ENABLE_RDP" == "true" ] && echo "Enabled" || echo "Disabled")</td></tr>
+                <tr><th>VPC Peering</th><td>$([ -n "$PEERING_ID" ] && echo "$PEERING_ID" || echo "Not configured")</td></tr>
+            </table>
+
+            <div class="section-title">GOAD-Light — Administrator / Password123!</div>
+            <table>
+                <tr><th>kingslanding (DC1)</th><td>${DC1_IP}</td></tr>
+                <tr><th>winterfell (DC2)</th><td>${DC2_IP}</td></tr>
+                <tr><th>castelblack (SRV)</th><td>${SRV_IP}</td></tr>
+                <tr><th>desktop (WS01)</th><td>${WS01_IP}</td></tr>
+            </table>
+
+            <div class="section-title">Attackboxes — attacker / GoCyber2025!!</div>
+            <table>
+                <tr><th>attackbox-1</th><td>${AB1_IP}</td></tr>
+                <tr><th>attackbox-2</th><td>${AB2_IP}</td></tr>
+                <tr><th>attackbox-3</th><td>${AB3_IP}</td></tr>
+            </table>
+CARDEOF
+
+    if [ -d "$DOCS_DIR" ]; then
+        cat >> "${DASHBOARD_DIR}/index.html" <<DOCSEOF
+            <div class="docs-link">
+                <a href="../${DOCS_DIR}/README.md" target="_blank">Documentation</a>
+                &nbsp;&nbsp;
+                <a href="../${DOCS_DIR}/cheatsheet.md" target="_blank">Cheat Sheet</a>
+            </div>
+DOCSEOF
     fi
-    
-    # Add documentation link if available
-    if [ -d "${RANGE_DIR}/docs" ]; then
-        cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-            <div class="section">
-                <h3>Documentation</h3>
-                <ul>
-                    <li><a href="${RANGE}/docs/index.html" target="_blank">View Full Documentation</a></li>
-                    <li><a href="${RANGE}/docs/cheatsheet.md" target="_blank">Command Cheat Sheet</a></li>
-                </ul>
-            </div>
-EOF
-    fi
-    
-    # Close range card
-    cat >> "${DASHBOARD_DIR}/index.html" <<EOF
-        </div>
-EOF
+
+    echo '        </div>' >> "${DASHBOARD_DIR}/index.html"
 done
 
-# Close dashboard HTML
-cat >> "${DASHBOARD_DIR}/index.html" <<EOF
+cat >> "${DASHBOARD_DIR}/index.html" <<FOOTEREOF
     </div>
-    
-    <div class="footer">
-        <p>GOAD Multi-Range Deployment System - Generated on $(date)</p>
-    </div>
+    <div class="footer">SuperRange &mdash; Generated $(date -u +"%Y-%m-%d %H:%M UTC")</div>
 </body>
 </html>
-EOF
+FOOTEREOF
 
-# Create symlinks to range documentation
-for RANGE in "${RANGES[@]}"; do
-    if [ -d "${BASE_DIR}/${RANGE}/docs" ]; then
-        ln -sf "${BASE_DIR}/${RANGE}/docs" "${DASHBOARD_DIR}/${RANGE}"
-    fi
-done
-
-# Copy dashboard to base directory
-cp -r "$DASHBOARD_DIR" "$BASE_DIR/"
-
-
-echo "Dashboard generated at:"
-echo "- ${DASHBOARD_DIR}/index.html"
-echo "- ${BASE_DIR}/dashboard/index.html"
+echo -e "${GREEN}Dashboard generated: ${DASHBOARD_DIR}/index.html${NC}"

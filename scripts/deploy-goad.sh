@@ -47,7 +47,6 @@ echo -e "${GREEN}Deploying GOAD for Range ${RANGE_ID}...${NC}"
 RANGE_NUMBER=$(jq -r '.range_number' "$CONFIG_FILE")
 AWS_REGION=$(jq -r '.aws_region' "$CONFIG_FILE")
 AWS_ZONE=$(jq -r '.aws_zone' "$CONFIG_FILE")
-AWS_ZONE=$(jq -r '.aws_zone' "$CONFIG_FILE")
 AWS_KEY_PAIR=$(jq -r '.aws_key_pair' "$CONFIG_FILE")
 
 # Get attackbox configuration
@@ -153,9 +152,8 @@ if [ ! -f "$JAMMY_LINUX_TF_PATH" ]; then
     exit 1
 fi
 
-echo -e "${YELLOW}Updating Windows AMI IDs in windows.tf...${NC}"
+echo -e "${YELLOW}Updating Ubuntu AMI ID in jumpbox.tf...${NC}"
 sed -i "s|ami-[a-z0-9]*|${UBUNTU_AMI}|g"  $JAMMY_LINUX_TF_PATH
-sed -i 's/t2.medium/t2.large/g' $JAMMY_LINUX_TF_PATH
 
 echo -e "${GREEN}Updated AMI IDs in linux.tf${NC}"
 
@@ -235,6 +233,16 @@ echo -e "${GREEN}GOAD deployment started. Waiting for completion...${NC}"
 # Check if deployment was successful
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}GOAD deployed successfully for Range ${RANGE_ID}.${NC}"
+
+    # Set up VPC peering so the shared WireGuard server can route to this range
+    cd - > /dev/null
+    if [ -f "shared-infra-state.json" ]; then
+        echo -e "${YELLOW}Setting up VPC peering for Range ${RANGE_ID}...${NC}"
+        ./scripts/setup-range-peering.sh "$RANGE_ID"
+    else
+        echo -e "${YELLOW}No shared infra state found — skipping VPC peering.${NC}"
+        echo -e "${YELLOW}Run deploy-shared-infra.sh then setup-range-peering.sh ${RANGE_ID} manually.${NC}"
+    fi
     
     # # Extract and save IPs to range configuration
     # echo -e "${YELLOW}Extracting IPs and updating range configuration...${NC}"

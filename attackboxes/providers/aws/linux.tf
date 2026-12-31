@@ -6,9 +6,9 @@
   ami                = "ami-0158cbc3c8e9ef377"
   private_ip_address = "{{ip_range}}.50"
   password           = "suppaP@ssw0rd$"
-  instance_type      = "t2.2xlarge"
-  size               = "t2.2xlarge"  # Include both instance_type and size
-  volume_size        = 60  # Disk size in GB
+  instance_type      = "t2.xlarge"
+  size               = "t2.xlarge"
+  volume_size        = 60
 }
 "attackbox-2" = {
   name               = "attackbox-2"
@@ -17,9 +17,9 @@
   ami                = "ami-0158cbc3c8e9ef377"
   private_ip_address = "{{ip_range}}.51"
   password           = "suppaP@ssw0rd$"
-  instance_type      = "t2.2xlarge"
-  size               = "t2.2xlarge"  # Include both instance_type and size
-  volume_size        = 60  # Disk size in GB
+  instance_type      = "t2.xlarge"
+  size               = "t2.xlarge"
+  volume_size        = 60
 }
 "attackbox-3" = {
   name               = "attackbox-3"
@@ -28,7 +28,7 @@
   ami                = "ami-0158cbc3c8e9ef377"
   private_ip_address = "{{ip_range}}.52"
   password           = "suppaP@ssw0rd$"
-  instance_type      = "t2.2xlarge"
-  size               = "t2.2xlarge"  # Include both instance_type and size
-  volume_size        = 60  # Disk size in GB
+  instance_type      = "t2.xlarge"
+  size               = "t2.xlarge"
+  volume_size        = 60
 }

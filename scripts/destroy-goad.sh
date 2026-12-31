@@ -36,6 +36,12 @@ fi
 
 echo -e "${GREEN}Destroying GOAD for Range ${RANGE_ID}...${NC}"
 
+# Remove VPC peering before destroying the GOAD VPC
+if [ -f "shared-infra-state.json" ]; then
+    echo -e "${YELLOW}Removing VPC peering for Range ${RANGE_ID}...${NC}"
+    ./scripts/teardown-range-peering.sh "$RANGE_ID"
+fi
+
 # Check if terraform.tfstate exists
 if [ ! -f "${GOAD_DIR}/terraform.tfstate" ]; then
     echo -e "${YELLOW}No terraform state found in GOAD directory. Skipping destruction.${NC}"

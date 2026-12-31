@@ -10,8 +10,12 @@ NC='\033[0m' # No Color
 set -e
 trap 'echo -e "${RED}Error: Command failed at line $LINENO${NC}"; exit 1' ERR
 
-# Configuration
-RANGES=(1 2 3 4 5 6) # Default: Deploy 3 ranges
+# Usage: ./deploy-all-ranges.sh [count]
+#   count  Number of ranges to deploy (default: 6)
+#   e.g.   ./deploy-all-ranges.sh 20
+
+RANGE_COUNT=${1:-6}
+RANGES=($(seq 1 "$RANGE_COUNT"))
 DEPLOYMENT_STATUS_FILE="deployment-status.json"
 GOAD_REPO="https://github.com/Orange-Cyberdefense/GOAD.git"
 GOAD_BRANCH="main"
@@ -126,18 +130,29 @@ deploy_range() {
 deploy_all_ranges() {
     check_prerequisites
     get_aws_config
-    
+
+    # Shared infrastructure must exist before ranges are deployed
+    if [ ! -f "shared-infra-state.json" ]; then
+        echo -e "${YELLOW}Shared infrastructure not found. Deploying now...${NC}"
+        NUM_RANGES="$RANGE_COUNT" ./scripts/deploy-shared-infra.sh
+    else
+        echo -e "${GREEN}Shared infrastructure already deployed.${NC}"
+    fi
+
     echo -e "${GREEN}Deploying ${#RANGES[@]} ranges...${NC}"
-    
+
     for range_id in "${RANGES[@]}"; do
         deploy_range "$range_id"
     done
-    
+
     # Generate dashboard
     ./scripts/generate-dashboard.sh
-    
+
     echo -e "${GREEN}All ranges deployed successfully.${NC}"
     echo -e "${GREEN}Dashboard generated at: ./dashboard/index.html${NC}"
+    echo -e ""
+    echo -e "${YELLOW}Next step: fetch per-student WireGuard configs:${NC}"
+    echo -e "${YELLOW}  ./scripts/fetch-wg-configs.sh <path-to-ssh-key>${NC}"
 }
 
 # Run the main function
