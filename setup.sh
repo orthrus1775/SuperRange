@@ -19,13 +19,7 @@ chmod +x setup.sh
 
 # Make helper scripts executable
 echo "Setting execute permissions for helper scripts..."
-chmod +x scripts/deploy-goad.sh
-chmod +x scripts/deploy-ubuntu.sh
-chmod +x scripts/destroy-goad.sh
-chmod +x scripts/destroy-ubuntu.sh
-chmod +x scripts/generate-config.sh
-chmod +x scripts/generate-docs.sh
-chmod +x scripts/generate-dashboard.sh
+chmod +x scripts/*
 
 # Create necessary directories
 echo "Creating directory structure..."

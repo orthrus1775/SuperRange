@@ -156,4 +156,4 @@ deploy_all_ranges() {
 }
 
 # Run the main function
-deploy_all_ranges
+deploy_all_ranges 
