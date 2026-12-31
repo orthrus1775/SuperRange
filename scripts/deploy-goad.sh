@@ -63,6 +63,14 @@ export AWS_DEFAULT_REGION="$AWS_REGION"
 export TF_VAR_aws_key_name="$AWS_KEY_PAIR"
 export TF_VAR_range_number="$RANGE_NUMBER"
 
+# Update goad.ini with the correct region so GOAD uses us-east-1 instead of its eu-west-3 default
+GOAD_INI="$HOME/.goad/goad.ini"
+if [ -f "$GOAD_INI" ]; then
+    sed -i "s/^aws_region = .*/aws_region = ${AWS_REGION}/" "$GOAD_INI"
+    sed -i "s/^aws_zone = .*/aws_zone = ${AWS_ZONE}/" "$GOAD_INI"
+    echo -e "${GREEN}Updated goad.ini: region=${AWS_REGION} zone=${AWS_ZONE}${NC}"
+fi
+
 # Set attackbox environment variables
 export TF_VAR_attackbox_count="$ATTACKBOX_COUNT"
 export TF_VAR_attackbox_instance_type="$ATTACKBOX_INSTANCE_TYPE"
