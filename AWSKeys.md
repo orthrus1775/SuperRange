@@ -103,6 +103,31 @@ export TF_VAR_aws_key_pair="superrange-key"
 
 ---
 
+## Step 8: Create the `goad` AWS Profile
+
+GOAD's Terraform configuration expects a named AWS CLI profile called `goad`. Run:
+
+```bash
+aws configure --profile goad
+```
+
+Enter the same credentials you used in Step 6:
+
+```
+AWS Access Key ID:     <your access key ID>
+AWS Secret Access Key: <your secret access key>
+AWS Default region:    us-east-1
+Default output format: json
+```
+
+Verify it works:
+
+```bash
+aws sts get-caller-identity --profile goad
+```
+
+---
+
 ## You Are Ready
 
 Return to the [README](./README.md) and follow the deployment steps.
