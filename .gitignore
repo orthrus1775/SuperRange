@@ -29,6 +29,9 @@ temp.json
 ranges/*
 !ranges/README.md
 
+# Vagrant
+.vagrant/
+
 # System files
 .DS_Store
 Thumbs.db

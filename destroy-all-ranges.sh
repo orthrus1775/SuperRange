@@ -101,7 +101,7 @@ destroy_all_ranges() {
         echo ""
         read -p "Also destroy shared infrastructure (WireGuard server + Ansible controller + hub VPC)? (y/n): " destroy_shared
         if [ "$destroy_shared" = "y" ]; then
-            ./scripts/destroy-shared-infra.sh
+            ./scripts/destroy-shared-infra.sh --yes
         else
             echo -e "${YELLOW}Shared infrastructure kept. Run ./scripts/destroy-shared-infra.sh to remove it later.${NC}"
         fi

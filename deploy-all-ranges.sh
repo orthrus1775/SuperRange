@@ -17,7 +17,7 @@ trap 'echo -e "${RED}Error: Command failed at line $LINENO${NC}"; exit 1' ERR
 RANGE_COUNT=${1:-6}
 RANGES=($(seq 1 "$RANGE_COUNT"))
 DEPLOYMENT_STATUS_FILE="deployment-status.json"
-GOAD_REPO="https://github.com/Orange-Cyberdefense/GOAD.git"
+GOAD_REPO="https://github.com/orthrus1775/GOAD.git"
 GOAD_BRANCH="main"
 ATTACKBOXES_DIR="./attackboxes"
 

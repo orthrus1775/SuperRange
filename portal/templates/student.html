@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — Valkyrie Security Labs{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+  <span class="navbar-brand">VALKYRIE SECURITY LABS</span>
+  <div class="navbar-right">
+    <span style="color:#888;">{{ session.student }} &mdash; Range {{ session.range_number }}</span>
+    <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  {% if announcement %}
+  <div class="announcement">&#128226; {{ announcement.message }}</div>
+  {% endif %}
+
+  <!-- WireGuard Setup Modal -->
+  <div id="wg-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75);
+       z-index:1000; overflow-y:auto; padding:2rem 1rem;">
+    <div style="max-width:600px; margin:2rem auto; background:#1a1d2e; border-radius:0.75rem;
+                border:1px solid #2a2d3a; padding:2rem; position:relative;">
+      <button onclick="document.getElementById('wg-modal').style.display='none'"
+              style="position:absolute; top:1rem; right:1rem; background:none; border:none;
+                     color:#888; font-size:1.25rem; cursor:pointer;">&#x2715;</button>
+      <div style="font-size:1rem; font-weight:700; color:#4ea8de; margin-bottom:1.25rem;">
+        WireGuard Setup Guide
+      </div>
+
+      <p style="color:#aaa; font-size:0.85rem; margin-bottom:1.25rem;">
+        WireGuard is the VPN client you need to connect to your lab range.
+        Follow the steps for your operating system below.
+      </p>
+
+      <div style="margin-bottom:1.25rem;">
+        <div style="color:#e0e0e0; font-weight:600; margin-bottom:0.5rem;">Step 1 — Install WireGuard</div>
+        <table style="font-size:0.82rem;">
+          <thead><tr><th>Platform</th><th>Download</th></tr></thead>
+          <tbody>
+            <tr><td>Windows</td><td><a href="https://download.wireguard.com/windows-client/wireguard-installer.exe" target="_blank">wireguard-installer.exe</a></td></tr>
+            <tr><td>macOS</td><td><a href="https://apps.apple.com/us/app/wireguard/id1451685025" target="_blank">Mac App Store</a></td></tr>
+            <tr><td>Linux (Ubuntu/Debian)</td><td><code style="color:#4ea8de;">sudo apt install wireguard</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-bottom:1.25rem;">
+        <div style="color:#e0e0e0; font-weight:600; margin-bottom:0.5rem;">Step 2 — Download your config file</div>
+        <p style="color:#aaa; font-size:0.82rem; margin-bottom:0.5rem;">
+          Click the <strong>Download WireGuard Config</strong> button on this page.
+          Save the <code style="color:#4ea8de;">.conf</code> file somewhere you can find it.
+        </p>
+      </div>
+
+      <div style="margin-bottom:1.25rem;">
+        <div style="color:#e0e0e0; font-weight:600; margin-bottom:0.5rem;">Step 3 — Import and connect</div>
+        <p style="color:#aaa; font-size:0.82rem; margin:0 0 0.4rem;">
+          <strong>Windows / macOS:</strong> Open WireGuard &rarr; click <em>Import tunnel(s) from file</em>
+          &rarr; select your <code>.conf</code> file &rarr; click <em>Activate</em>.
+        </p>
+        <p style="color:#aaa; font-size:0.82rem; margin:0;">
+          <strong>Linux:</strong>
+          <code style="color:#4ea8de;">sudo wg-quick up /path/to/student{{ session.range_number }}.conf</code>
+        </p>
+      </div>
+
+      <div>
+        <div style="color:#e0e0e0; font-weight:600; margin-bottom:0.5rem;">Step 4 — Verify</div>
+        <p style="color:#aaa; font-size:0.82rem; margin:0;">
+          Once connected, your attackbox (<code style="color:#4ea8de;">192.168.{{ session.range_number }}.51</code>),
+          ELK (<code style="color:#4ea8de;">192.168.{{ session.range_number }}.50</code>), and
+          WS01 (<code style="color:#4ea8de;">192.168.{{ session.range_number }}.31</code>) will be reachable.
+          Try pinging the attackbox or opening an SSH session to confirm the tunnel is working.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lab Access -->
+  <div class="card">
+    <div class="card-title">Lab Access</div>
+    <p style="color:#aaa; font-size:0.85rem; margin-bottom:0.5rem;">
+      Connect using your WireGuard config. Your range is accessible at
+      <code style="color:#4ea8de;">192.168.{{ session.range_number }}.51</code> (attackbox).
+    </p>
+    <p style="margin-bottom:1rem;">
+      <a href="#" onclick="document.getElementById('wg-modal').style.display='block'; return false;"
+         style="color:#4ea8de; font-size:0.82rem;">&#9432; New to WireGuard? View setup guide</a>
+    </p>
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+      <a href="{{ url_for('download_wg') }}" class="btn btn-primary">&#8659; Download WireGuard Config</a>
+    </div>
+    {% if wg_conf %}
+    <details>
+      <summary style="cursor:pointer; color:#888; font-size:0.8rem; margin-bottom:0.5rem;">Show config</summary>
+      <pre>{{ wg_conf }}</pre>
+    </details>
+    {% endif %}
+  </div>
+
+  <!-- Range info -->
+  <div class="card">
+    <div class="card-title">Range {{ session.range_number }} — Machine Reference</div>
+    <table>
+      <thead><tr><th>Machine</th><th>IP</th><th>Username</th><th>Password</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Attackbox</td><td>192.168.{{ session.range_number }}.51</td><td>attacker</td><td>GoCyber2027!!</td><td>Your entry point via WireGuard</td></tr>
+        <tr><td>WS01</td><td>192.168.{{ session.range_number }}.31</td><td>DEV\matthew.wolfe</td><td>LowPrivUser1234!</td><td>Windows workstation (accessed through attackbox)</td></tr>
+        <tr><td>ELK</td><td>192.168.{{ session.range_number }}.50</td><td>student</td><td>GoCyber2027!!</td><td>Kibana log analysis (accessed through attackbox)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Downloads -->
+  <div class="card">
+    <div class="card-title">Downloads</div>
+    <ul style="list-style:none; padding:0;">
+      {% for file in downloads %}
+      <li style="padding:0.4rem 0; border-bottom:1px solid #2a2d3a;">
+        <a href="{{ url_for('download_file', filename=file) }}">&#8659; {{ file }}</a>
+      </li>
+      {% else %}
+      <li style="color:#555; font-size:0.85rem;">No files available yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Lab objectives -->
+  {% set lab_names = labs | map(attribute='lab_name') | unique | list %}
+  {% for lab_name in lab_names %}
+  {% set lab_objs = labs | selectattr('lab_name','equalto',lab_name) | list %}
+  {% set done_count = lab_objs | selectattr('id','in',completed) | list | length %}
+  {% set total_count = lab_objs | length %}
+  <div class="card" style="padding:0;">
+    <details>
+      <summary style="cursor:pointer; padding:1rem 1.25rem; display:flex; align-items:center; gap:0.75rem; list-style:none; user-select:none;">
+        <span style="font-size:0.95rem; font-weight:700; color:#e0e0e0; flex:1;">{{ lab_name }}</span>
+        {% if done_count == total_count %}
+        <span class="badge badge-green">Complete</span>
+        {% else %}
+        <span style="font-size:0.78rem; color:#888;">{{ done_count }}/{{ total_count }}</span>
+        {% endif %}
+        <span style="color:#555; font-size:0.8rem;">&#9660;</span>
+      </summary>
+      <div style="padding:0 1.25rem 1rem;">
+        {% for obj in lab_objs %}
+        <div style="display:flex; align-items:center; gap:0.75rem; padding:0.5rem 0; border-bottom:1px solid #2a2d3a;">
+          <form method="post" action="{{ url_for('complete_objective') }}" style="display:contents;">
+            <input type="hidden" name="objective_id" value="{{ obj.id }}">
+            <input type="checkbox"
+                   {% if obj.id in completed %}checked{% endif %}
+                   onchange="this.form.submit()"
+                   style="width:1rem; height:1rem; cursor:pointer; flex-shrink:0;">
+          </form>
+          <span style="{% if obj.id in completed %}color:#555; text-decoration:line-through;{% endif %} font-size:0.9rem;">
+            {{ obj.objective }}
+          </span>
+          {% if obj.id in completed %}
+          <span class="badge badge-green" style="margin-left:auto;">Done</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-title">Labs</div>
+    <p style="color:#555; font-size:0.85rem;">Lab objectives will appear here when the instructor enables them.</p>
+  </div>
+  {% endfor %}
+
+</div>
+{% endblock %}

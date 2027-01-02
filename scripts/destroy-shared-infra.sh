@@ -23,10 +23,12 @@ NUM_RANGES=$(jq -r '.num_ranges' "$SHARED_STATE_FILE")
 
 echo -e "${RED}WARNING: This will destroy the Ansible controller, WireGuard server, and hub VPC.${NC}"
 echo -e "${RED}All student VPN access will be lost. Destroy all ranges first.${NC}"
-read -p "Proceed? (y/n): " confirm
-if [ "$confirm" != "y" ]; then
-    echo -e "${YELLOW}Cancelled.${NC}"
-    exit 0
+if [ "${1}" != "--yes" ]; then
+    read -p "Proceed? (y/n): " confirm
+    if [ "$confirm" != "y" ]; then
+        echo -e "${YELLOW}Cancelled.${NC}"
+        exit 0
+    fi
 fi
 
 echo -e "${YELLOW}Destroying Ansible controller...${NC}"

@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — Valkyrie Security Labs{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+  <span class="navbar-brand" style="color:#e05555;">VALKYRIE SECURITY LABS — INSTRUCTOR</span>
+  <div class="navbar-right">
+    <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- Announcement -->
+  <div class="card">
+    <div class="card-title">Announcement Banner</div>
+    {% if announcement %}
+    <div class="announcement" style="margin-bottom:1rem;">Current: {{ announcement.message }}</div>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin_announce') }}" style="display:flex; gap:0.75rem;">
+      <input class="form-control" type="text" name="message" placeholder="Send message to all students (leave blank to clear)">
+      <button class="btn btn-primary" type="submit" style="white-space:nowrap;">Post</button>
+    </form>
+  </div>
+
+  <!-- Bulk actions -->
+  <div class="card">
+    <div class="card-title">Bulk Actions</div>
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+      <a href="{{ url_for('admin_bulk_download') }}" class="btn btn-secondary">&#8659; Download All WireGuard Configs</a>
+      <a href="{{ url_for('admin_download_passwords') }}" class="btn btn-secondary">&#8659; Download Student Passwords</a>
+      <button class="btn btn-secondary" onclick="refreshPing()">&#8635; Refresh Ping Status</button>
+    </div>
+  </div>
+
+  <!-- Documents -->
+  <div class="card">
+    <div class="card-title">Student Downloads</div>
+    <form method="post" action="{{ url_for('admin_upload_file') }}" enctype="multipart/form-data"
+          style="display:flex; gap:0.75rem; align-items:center; margin-bottom:1rem; flex-wrap:wrap;">
+      <input type="file" name="file" required
+             style="color:#ccc; font-size:0.85rem; flex:1; min-width:0;">
+      <button class="btn btn-primary" type="submit" style="white-space:nowrap;">&#8679; Upload</button>
+    </form>
+    {% if download_files %}
+    <table>
+      <thead><tr><th>Filename</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for f in download_files %}
+        <tr>
+          <td style="font-size:0.85rem;">{{ f }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_delete_file') }}" style="display:inline;">
+              <input type="hidden" name="filename" value="{{ f }}">
+              <button class="btn btn-danger btn-sm" type="submit"
+                      onclick="return confirm('Delete {{ f }}?')">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:#555; font-size:0.85rem;">No files uploaded yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Students -->
+  <div class="card">
+    <div class="card-title">Students</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th><th>Range</th><th>Status</th><th>Agreement</th>
+          <th>Lab Progress</th><th>Last Login</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>{{ s.username }}</td>
+          <td>{{ s.range_number }}</td>
+          <td>
+            {% if s.enabled %}
+            <span class="badge badge-green">Active</span>
+            {% else %}
+            <span class="badge badge-red">Disabled</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if s.agreement_accepted %}
+            <span class="badge badge-green" title="{{ s.agreement_timestamp }}">Accepted</span>
+            {% else %}
+            <span class="badge badge-gray">Pending</span>
+            {% endif %}
+          </td>
+          <td>
+            {% set total_obj = labs_totals.values() | sum %}
+            {% set done_obj = lab_progress.get(s.id, {}).values() | sum %}
+            <div style="display:flex; align-items:center; gap:0.5rem; white-space:nowrap;">
+              {% if total_obj > 0 %}
+                {% if done_obj == total_obj %}
+                <span class="badge badge-green">{{ done_obj }}/{{ total_obj }}</span>
+                {% elif done_obj > 0 %}
+                <span style="color:#4ea8de; font-size:0.85rem;">{{ done_obj }}/{{ total_obj }}</span>
+                {% else %}
+                <span style="color:#555; font-size:0.85rem;">0/{{ total_obj }}</span>
+                {% endif %}
+              {% else %}
+                <span style="color:#555; font-size:0.85rem;">—</span>
+              {% endif %}
+              <a href="{{ url_for('admin_student_detail', username=s.username) }}"
+                 class="btn btn-secondary btn-sm">Details</a>
+            </div>
+          </td>
+          <td style="color:#888; font-size:0.8rem;">
+            {{ s.last_login[:16].replace('T',' ') if s.last_login else '—' }}
+          </td>
+          <td>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+              <form method="post" action="{{ url_for('admin_reset_password') }}" style="display:inline;">
+                <input type="hidden" name="username" value="{{ s.username }}">
+                <button class="btn btn-secondary btn-sm" type="submit"
+                        onclick="return confirm('Reset password for {{ s.username }}?')">Reset PW</button>
+              </form>
+              <form method="post" action="{{ url_for('admin_regen_wg') }}" style="display:inline;">
+                <input type="hidden" name="username" value="{{ s.username }}">
+                <button class="btn btn-secondary btn-sm" type="submit"
+                        onclick="return confirm('Regenerate WireGuard keys for {{ s.username }}?')">Regen WG</button>
+              </form>
+              <form method="post" action="{{ url_for('admin_toggle_student') }}" style="display:inline;">
+                <input type="hidden" name="username" value="{{ s.username }}">
+                <button class="btn {{ 'btn-danger' if s.enabled else 'btn-success' }} btn-sm" type="submit">
+                  {{ 'Disable' if s.enabled else 'Enable' }}
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Lab Management -->
+  <div class="card">
+    <div class="card-title">Lab Objectives</div>
+
+    <!-- Bulk import -->
+    <details style="margin-bottom:1rem;">
+      <summary style="cursor:pointer; color:#4ea8de; font-size:0.85rem; user-select:none;">&#8657; Bulk Import</summary>
+      <form method="post" action="{{ url_for('admin_import_objectives') }}" style="margin-top:0.75rem;">
+        <label style="font-size:0.78rem; color:#888; display:block; margin-bottom:0.4rem;">
+          One lab per block. Lab name on its own line, objectives as <code>- item</code> below it.
+        </label>
+        <textarea name="content" rows="10" class="form-control"
+                  style="font-family:monospace; font-size:0.82rem; margin-bottom:0.5rem;"
+                  placeholder="Lab 1 — Connect to the Lab&#10;- Download WireGuard Configuration&#10;- Install WireGuard&#10;&#10;Lab 2 — Start C2&#10;- SSH to Attack Box&#10;- Download Sliver"></textarea>
+        <div style="display:flex; gap:0.5rem;">
+          <button class="btn btn-primary" type="submit">Import</button>
+          <button class="btn btn-danger" type="submit" name="replace" value="1"
+                  onclick="return confirm('This will delete all existing objectives. Continue?')">Replace All &amp; Import</button>
+        </div>
+      </form>
+    </details>
+
+    <!-- Single add -->
+    <form method="post" action="{{ url_for('admin_add_objective') }}"
+          style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem; align-items:flex-end;">
+      <div style="flex:1; min-width:160px;">
+        <label style="font-size:0.78rem; color:#888; display:block; margin-bottom:0.25rem;">Lab Name</label>
+        <input class="form-control" type="text" name="lab_name" placeholder="Lab 1 — Connect to the Lab" required>
+      </div>
+      <div style="flex:2; min-width:200px;">
+        <label style="font-size:0.78rem; color:#888; display:block; margin-bottom:0.25rem;">Objective</label>
+        <input class="form-control" type="text" name="objective" placeholder="e.g. SSH to Attack Box" required>
+      </div>
+      <button class="btn btn-primary" type="submit" style="white-space:nowrap;">+ Add</button>
+    </form>
+    {% if lab_objectives %}
+      {% set seen = [] %}
+      {% for obj in lab_objectives %}
+        {% if obj.lab_name not in seen %}
+          {% if seen.append(obj.lab_name) %}{% endif %}
+          <div style="color:#4ea8de; font-size:0.82rem; font-weight:700; margin:0.75rem 0 0.25rem;">{{ obj.lab_name }}</div>
+        {% endif %}
+        <div style="display:flex; align-items:center; gap:0.75rem; padding:0.35rem 0; border-bottom:1px solid #2a2d3a;">
+          <span style="flex:1; font-size:0.85rem; color:#ccc;">{{ obj.objective }}</span>
+          <form method="post" action="{{ url_for('admin_delete_objective') }}" style="display:inline;">
+            <input type="hidden" name="objective_id" value="{{ obj.id }}">
+            <button class="btn btn-danger btn-sm" type="submit"
+                    onclick="return confirm('Delete this objective?')">Delete</button>
+          </form>
+        </div>
+      {% endfor %}
+    {% else %}
+    <p style="color:#555; font-size:0.85rem;">No lab objectives defined yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Lab status / ping -->
+  <div class="card">
+    <div class="card-title">Lab Status
+      {% if ping_data %}
+      <span style="font-size:0.7rem; color:#555; font-weight:400; margin-left:0.5rem;">
+        Last check: {{ ping_data.timestamp[:16].replace('T',' ') }} UTC
+      </span>
+      {% endif %}
+    </div>
+    {% if ping_data %}
+    <table>
+      <thead><tr><th>Range</th><th>DC1</th><th>DC2</th><th>SRV01</th><th>WS01</th><th>Attackbox</th></tr></thead>
+      <tbody>
+        {% for rng, status in ping_data.ranges.items() %}
+        <tr>
+          <td>Range {{ rng }}</td>
+          {% for host in ['dc1','dc2','srv01','ws01','attackbox'] %}
+          <td>
+            {% if status[host] %}
+            <span class="badge badge-green">Up</span>
+            {% else %}
+            <span class="badge badge-red">Down</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:#555; font-size:0.85rem;">No ping data yet. Click Refresh Ping Status above.</p>
+    {% endif %}
+  </div>
+
+
+</div>
+
+<script>
+function refreshPing() {
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = 'Checking...';
+  fetch('{{ url_for("admin_ping_check") }}')
+    .then(r => r.json())
+    .then(() => location.reload())
+    .catch(() => { btn.disabled = false; btn.textContent = '↻ Refresh Ping Status'; });
+}
+</script>
+{% endblock %}

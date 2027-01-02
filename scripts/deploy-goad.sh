@@ -68,7 +68,8 @@ GOAD_INI="$HOME/.goad/goad.ini"
 if [ -f "$GOAD_INI" ]; then
     sed -i "s/^aws_region = .*/aws_region = ${AWS_REGION}/" "$GOAD_INI"
     sed -i "s/^aws_zone = .*/aws_zone = ${AWS_ZONE}/" "$GOAD_INI"
-    echo -e "${GREEN}Updated goad.ini: region=${AWS_REGION} zone=${AWS_ZONE}${NC}"
+    sed -i "s/^ip_range = .*/ip_range = 192.168.${RANGE_NUMBER}/" "$GOAD_INI"
+    echo -e "${GREEN}Updated goad.ini: region=${AWS_REGION} zone=${AWS_ZONE} ip_range=192.168.${RANGE_NUMBER}${NC}"
 fi
 
 # Set attackbox environment variables
@@ -92,7 +93,7 @@ fi
 
 echo -e "${GREEN}Found Windows Server 2019 AMI: ${WIN_AMI}${NC}"
 
-WINDOWS_TF_PATH=$(pwd)/ad/GOAD-Light/providers/aws/windows.tf
+WINDOWS_TF_PATH=$(pwd)/ad/TECHFIRM/providers/aws/windows.tf
 WS_TF_PATH=$(pwd)/extensions/ws01/providers/aws/windows.tf
 
 if [ ! -f "$WINDOWS_TF_PATH" ]; then
@@ -194,29 +195,12 @@ if [ ! -f "$AWS_SCRIPT" ]; then
 fi
 sed -i 's/python3-pip/python3-pip sshpass/' $AWS_SCRIPT  
 
-GOAD_CONF=$(pwd)/ad/GOAD-Light/data/config.json
+GOAD_CONF=$(pwd)/ad/TECHFIRM/data/config.json
 if [ ! -f "$GOAD_CONF" ]; then
     echo -e "${RED}Error: GOAD config.json not found at: $GOAD_CONF${NC}"
     exit 1
 fi
 jq '.lab.hosts[].vulns |= (. + ["disable_firewall"] | unique)' $GOAD_CONF
-
-WS01_PATH=$(pwd)/extensions/ws01/ansible/install.yml
-if [ ! -f "$WS01_PATH" ]; then
-    echo -e "${RED}Error: WS01 install.yml not found at: $WS01_PATH${NC}"
-    exit 1
-fi
-# sed -i '/local_groups: "{{lab\.hosts\[dict_key\]\.local_groups  | default({}) }}"/,$s/^/# /' $WS01_PATH
-sed -i '48,$s/^/# /' $WS01_PATH # Comment out everything on line 48 and after
-
-WS01_CONF=$(pwd)/extensions/ws01/data/config.json
-WS01_DIR=$(pwd)/extensions/ws01/data
-if [ ! -f "$WS01_CONF" ]; then
-    echo -e "${RED}Error: WS01 config.json not found at: $WS01_CONF${NC}"
-    exit 1
-fi
-jq '.lab_extension.hosts[].security = []' $WS01_CONF > "$WS01_DIR/temp.json"
-mv "$WS01_DIR/temp.json" $WS01_CONF
 
 if [ ! -f "globalsettings.ini" ]; then
     echo -e "${RED}Error: Could not find glovalsettings.ini${NC}"
@@ -225,9 +209,9 @@ fi
 sed -i 's/keyboard_layouts=\["0000040C", "00000409"\]/keyboard_layouts=\["00000409"\]/g' globalsettings.ini
 # echo "rangeid=range$RANGE_ID" >> globalsettings.ini
 
-# Deploy GOAD Light with a Windows 10 workstation and attackboxes extension
-echo -e "${YELLOW}Deploying GOAD Light with Windows 10 workstation and attackboxes...${NC}"
-./goad.sh -t install -l GOAD-Light -p aws -m local -e ws01 -e attackboxes
+# Deploy TECHFIRM with attackboxes and ELK extensions
+echo -e "${YELLOW}Deploying TECHFIRM with attackboxes and ELK...${NC}"
+./goad.sh -t install -l TECHFIRM -p aws -m local -e attackboxes -e elk
 
 GOAD_EXIT=$?
 if [ $GOAD_EXIT -eq 0 ]; then

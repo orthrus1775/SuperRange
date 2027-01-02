@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}User Agreement — Valkyrie Security Labs{% endblock %}
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:center; min-height:100vh;">
+  <div style="width:100%; max-width:640px; padding:1.5rem;">
+    <div class="card">
+      <div class="card-title">Authorized Use Agreement</div>
+      <div style="color:#aaa; font-size:0.9rem; line-height:1.7; margin-bottom:1.5rem;">
+        <p style="margin-bottom:1rem;">This training environment is provided for <strong style="color:#e0e0e0;">authorized educational purposes only</strong>. By continuing you agree to the following terms:</p>
+        <ul style="padding-left:1.5rem; margin-bottom:1rem;">
+          <li>You will only access systems assigned to your range number.</li>
+          <li>You will not attempt to access other students' ranges or shared infrastructure.</li>
+          <li>All activity within this environment is monitored and logged.</li>
+          <li>You will not use techniques or tools learned here against unauthorized targets.</li>
+          <li>Credentials and configurations provided are for this training event only and must not be shared or reused.</li>
+          <li>This environment will be destroyed at the end of the training event. Do not store anything of value here.</li>
+        </ul>
+        <p>Misuse of this environment may result in immediate removal from the training and further consequences.</p>
+      </div>
+      <form method="post">
+        <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1.25rem;">
+          <input type="checkbox" id="agree" name="agree" required style="width:1rem; height:1rem; cursor:pointer;">
+          <label for="agree" style="color:#e0e0e0; font-size:0.9rem; cursor:pointer;">I have read and agree to the terms above.</label>
+        </div>
+        <button class="btn btn-primary" type="submit">Accept &amp; Continue</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

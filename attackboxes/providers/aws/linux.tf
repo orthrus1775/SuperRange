@@ -4,30 +4,8 @@
   linux_sku          = "24_04-lts-gen2"
   linux_version      = "latest"
   ami                = "ami-0158cbc3c8e9ef377"
-  private_ip_address = "{{ip_range}}.50"
-  password           = "suppaP@ssw0rd$"
-  instance_type      = "t2.xlarge"
-  size               = "t2.xlarge"
-  volume_size        = 60
-}
-"attackbox-2" = {
-  name               = "attackbox-2"
-  linux_sku          = "24_04-lts-gen2"
-  linux_version      = "latest"
-  ami                = "ami-0158cbc3c8e9ef377"
   private_ip_address = "{{ip_range}}.51"
-  password           = "suppaP@ssw0rd$"
-  instance_type      = "t2.xlarge"
-  size               = "t2.xlarge"
-  volume_size        = 60
-}
-"attackbox-3" = {
-  name               = "attackbox-3"
-  linux_sku          = "24_04-lts-gen2"
-  linux_version      = "latest"
-  ami                = "ami-0158cbc3c8e9ef377"
-  private_ip_address = "{{ip_range}}.52"
-  password           = "suppaP@ssw0rd$"
+  password           = "GoCyber2027!!"
   instance_type      = "t2.xlarge"
   size               = "t2.xlarge"
   volume_size        = 60

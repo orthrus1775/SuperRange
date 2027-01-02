@@ -57,7 +57,9 @@ PersistentKeepalive = 25
 CLIENT
 done
 
-chmod 600 /etc/wireguard/clients/*.conf
+chmod 711 /etc/wireguard
+chmod 755 /etc/wireguard/clients
+chmod 644 /etc/wireguard/clients/*.conf
 
 systemctl enable wg-quick@wg0
 systemctl start wg-quick@wg0

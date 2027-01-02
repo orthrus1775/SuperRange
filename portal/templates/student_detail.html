@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.username }} — Valkyrie Security Labs{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+  <span class="navbar-brand" style="color:#e05555;">VALKYRIE SECURITY LABS — INSTRUCTOR</span>
+  <div class="navbar-right">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm">&#8592; Back</a>
+    <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- Student info -->
+  <div class="card">
+    <div class="card-title">{{ student.username }}</div>
+    <table style="width:auto;">
+      <tbody>
+        <tr><td style="color:#888; padding-right:2rem;">Range</td><td>{{ student.range_number }}</td></tr>
+        <tr><td style="color:#888;">Status</td><td>
+          {% if student.enabled %}<span class="badge badge-green">Active</span>
+          {% else %}<span class="badge badge-red">Disabled</span>{% endif %}
+        </td></tr>
+        <tr><td style="color:#888;">Agreement</td><td>
+          {% if student.agreement_accepted %}
+          <span class="badge badge-green">Accepted</span>
+          <span style="color:#555; font-size:0.78rem; margin-left:0.5rem;">{{ student.agreement_timestamp[:16].replace('T',' ') if student.agreement_timestamp else '' }}</span>
+          {% else %}<span class="badge badge-gray">Pending</span>{% endif %}
+        </td></tr>
+        <tr><td style="color:#888;">Last Login</td><td style="color:#aaa;">
+          {{ student.last_login[:16].replace('T',' ') if student.last_login else '—' }}
+        </td></tr>
+        <tr><td style="color:#888;">Overall Progress</td><td>
+          <span style="color:#4ea8de;">{{ total_done }}/{{ total_objectives }}</span>
+        </td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex; gap:0.5rem; margin-top:1rem; flex-wrap:wrap;">
+      <form method="post" action="{{ url_for('admin_reset_password') }}">
+        <input type="hidden" name="username" value="{{ student.username }}">
+        <button class="btn btn-secondary btn-sm" type="submit"
+                onclick="return confirm('Reset password for {{ student.username }}?')">Reset Password</button>
+      </form>
+      <form method="post" action="{{ url_for('admin_regen_wg') }}">
+        <input type="hidden" name="username" value="{{ student.username }}">
+        <button class="btn btn-secondary btn-sm" type="submit"
+                onclick="return confirm('Regenerate WireGuard keys for {{ student.username }}?')">Regen WireGuard</button>
+      </form>
+      <form method="post" action="{{ url_for('admin_toggle_student') }}">
+        <input type="hidden" name="username" value="{{ student.username }}">
+        <button class="btn {{ 'btn-danger' if student.enabled else 'btn-success' }} btn-sm" type="submit">
+          {{ 'Disable' if student.enabled else 'Enable' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Per-lab progress -->
+  {% set seen_labs = [] %}
+  {% for obj in lab_objectives %}
+    {% if obj.lab_name not in seen_labs %}
+      {% if seen_labs.append(obj.lab_name) %}{% endif %}
+      {% set lab_objs = lab_objectives | selectattr('lab_name','equalto',obj.lab_name) | list %}
+      {% set done = lab_objs | selectattr('id','in',completed) | list | length %}
+      {% set total = lab_objs | length %}
+      <div class="card" style="padding:0;">
+        <details {% if done < total %}open{% endif %}>
+          <summary style="cursor:pointer; padding:1rem 1.25rem; display:flex; align-items:center; gap:0.75rem; list-style:none; user-select:none;">
+            <span style="font-size:0.9rem; font-weight:700; color:#e0e0e0; flex:1;">{{ obj.lab_name }}</span>
+            {% if done == total %}
+            <span class="badge badge-green">Complete</span>
+            {% else %}
+            <span style="font-size:0.78rem; color:#888;">{{ done }}/{{ total }}</span>
+            {% endif %}
+            <span style="color:#555; font-size:0.8rem;">&#9660;</span>
+          </summary>
+          <div style="padding:0 1.25rem 1rem;">
+            {% for o in lab_objs %}
+            <div style="display:flex; align-items:center; gap:0.75rem; padding:0.4rem 0; border-bottom:1px solid #2a2d3a;">
+              {% if o.id in completed %}
+              <span style="color:#4ea8de;">&#10003;</span>
+              <span style="color:#555; text-decoration:line-through; font-size:0.85rem;">{{ o.objective }}</span>
+              <span class="badge badge-green" style="margin-left:auto;">Done</span>
+              {% else %}
+              <span style="color:#333;">&#9675;</span>
+              <span style="color:#aaa; font-size:0.85rem;">{{ o.objective }}</span>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </details>
+      </div>
+    {% endif %}
+  {% endfor %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Student Login — Valkyrie Security Labs{% endblock %}
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:center; min-height:100vh;">
+  <div style="width:100%; max-width:380px; padding:1.5rem;">
+    <div style="text-align:center; margin-bottom:2rem;">
+      <div style="font-size:2rem; font-weight:800; color:#4ea8de; letter-spacing:0.1em;">VALKYRIE SECURITY LABS</div>
+      <div style="color:#888; font-size:0.85rem; margin-top:0.25rem;">Student Portal</div>
+    </div>
+    <div class="card">
+      <form method="post">
+        <div class="form-group">
+          <label>Username</label>
+          <input class="form-control" type="text" name="username" placeholder="Username" autocomplete="off" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input class="form-control" type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" type="submit">Sign In</button>
+      </form>
+    </div>
+    <div style="text-align:center; color:#555; font-size:0.75rem; margin-top:1rem;">
+      Authorized users only. All activity is logged.
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Valkyrie Security Labs{% endblock %}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+    a { color: #4ea8de; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .navbar {
+      background: #1a1d27;
+      border-bottom: 1px solid #2a2d3a;
+      padding: 0.75rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .navbar-brand { font-weight: 700; font-size: 1.1rem; color: #4ea8de; letter-spacing: 0.05em; }
+    .navbar-right { display: flex; gap: 1rem; align-items: center; font-size: 0.875rem; }
+
+    .container { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem; }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .card-title { font-size: 1rem; font-weight: 600; color: #4ea8de; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .btn {
+      display: inline-block;
+      padding: 0.5rem 1.25rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: #4ea8de; color: #0f1117; }
+    .btn-danger  { background: #e05555; color: #fff; }
+    .btn-success { background: #3fb950; color: #0f1117; }
+    .btn-secondary { background: #2a2d3a; color: #e0e0e0; }
+    .btn-sm { padding: 0.3rem 0.75rem; font-size: 0.8rem; }
+
+    .alert { padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.875rem; }
+    .alert-error   { background: #3a1515; border: 1px solid #e05555; color: #ff8080; }
+    .alert-success { background: #0d2a0d; border: 1px solid #3fb950; color: #7ee787; }
+    .alert-info    { background: #0d1f3a; border: 1px solid #4ea8de; color: #79c0ff; }
+
+    .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .badge-green { background: #0d2a0d; color: #3fb950; border: 1px solid #3fb950; }
+    .badge-red   { background: #3a1515; color: #e05555; border: 1px solid #e05555; }
+    .badge-gray  { background: #2a2d3a; color: #888; border: 1px solid #444; }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.8rem; color: #888; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .form-control {
+      width: 100%; padding: 0.6rem 0.8rem;
+      background: #0f1117; border: 1px solid #2a2d3a;
+      border-radius: 6px; color: #e0e0e0; font-size: 0.9rem;
+    }
+    .form-control:focus { outline: none; border-color: #4ea8de; }
+
+    pre { background: #0f1117; border: 1px solid #2a2d3a; border-radius: 6px; padding: 1rem; font-size: 0.8rem; overflow-x: auto; white-space: pre-wrap; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { text-align: left; padding: 0.5rem 0.75rem; color: #888; font-weight: 600; border-bottom: 1px solid #2a2d3a; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+    td { padding: 0.6rem 0.75rem; border-bottom: 1px solid #1a1d27; }
+    tr:last-child td { border-bottom: none; }
+
+    .announcement { background: #1a2a0d; border: 1px solid #3fb950; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; color: #7ee787; font-size: 0.9rem; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% block navbar %}{% endblock %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container" style="margin-top:1rem;">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'error' if category == 'error' else 'success' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</body>
+</html>
