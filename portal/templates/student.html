@@ -130,12 +130,16 @@
 
   <!-- Lab objectives -->
   {% set lab_names = labs | map(attribute='lab_name') | unique | list %}
+  {% set ns = namespace(unlocked=true, active_found=false) %}
   {% for lab_name in lab_names %}
   {% set lab_objs = labs | selectattr('lab_name','equalto',lab_name) | list %}
   {% set done_count = lab_objs | selectattr('id','in',completed) | list | length %}
   {% set total_count = lab_objs | length %}
   <div class="card" style="padding:0;">
-    <details>
+    {% if ns.unlocked %}
+    {% set is_active = (not ns.active_found and done_count < total_count) %}
+    {% if is_active %}{% set ns.active_found = true %}{% endif %}
+    <details {% if is_active %}open{% endif %}>
       <summary style="cursor:pointer; padding:1rem 1.25rem; display:flex; align-items:center; gap:0.75rem; list-style:none; user-select:none;">
         <span style="font-size:0.95rem; font-weight:700; color:#e0e0e0; flex:1;">{{ lab_name }}</span>
         {% if done_count == total_count %}
@@ -147,25 +151,33 @@
       </summary>
       <div style="padding:0 1.25rem 1rem;">
         {% for obj in lab_objs %}
-        <div style="display:flex; align-items:center; gap:0.75rem; padding:0.5rem 0; border-bottom:1px solid #2a2d3a;">
-          <form method="post" action="{{ url_for('complete_objective') }}" style="display:contents;">
-            <input type="hidden" name="objective_id" value="{{ obj.id }}">
-            <input type="checkbox"
-                   {% if obj.id in completed %}checked{% endif %}
-                   onchange="this.form.submit()"
-                   style="width:1rem; height:1rem; cursor:pointer; flex-shrink:0;">
-          </form>
-          <span style="{% if obj.id in completed %}color:#555; text-decoration:line-through;{% endif %} font-size:0.9rem;">
+        <div style="display:flex; align-items:center; gap:0.75rem; padding:0.5rem 0; border-bottom:1px solid #2a2d3a;"
+             data-lab="{{ lab_name | urlencode }}" data-total="{{ total_count }}">
+          <input type="checkbox"
+                 {% if obj.id in completed %}checked{% endif %}
+                 data-id="{{ obj.id }}"
+                 onchange="toggleObjective(this)"
+                 style="width:1rem; height:1rem; cursor:pointer; flex-shrink:0;">
+          <span class="obj-label" style="{% if obj.id in completed %}color:#555; text-decoration:line-through;{% endif %} font-size:0.9rem;">
             {{ obj.objective }}
           </span>
           {% if obj.id in completed %}
-          <span class="badge badge-green" style="margin-left:auto;">Done</span>
+          <span class="obj-badge badge badge-green" style="margin-left:auto;">Done</span>
+          {% else %}
+          <span class="obj-badge" style="margin-left:auto; display:none;"></span>
           {% endif %}
         </div>
         {% endfor %}
       </div>
     </details>
+    {% else %}
+    <div style="padding:1rem 1.25rem; display:flex; align-items:center; gap:0.75rem;">
+      <span style="font-size:0.95rem; font-weight:700; color:#444; flex:1;">{{ lab_name }}</span>
+      <span style="color:#444; font-size:0.85rem;">&#128274; Complete previous lab to unlock</span>
+    </div>
+    {% endif %}
   </div>
+  {% set ns.unlocked = (done_count == total_count) %}
   {% else %}
   <div class="card">
     <div class="card-title">Labs</div>
@@ -174,4 +186,40 @@
   {% endfor %}
 
 </div>
+
+<script>
+function toggleObjective(cb) {
+  const id = cb.dataset.id;
+  const row = cb.closest('div[data-lab]');
+  const label = row.querySelector('.obj-label');
+  const badge = row.querySelector('.obj-badge');
+
+  fetch('{{ url_for("complete_objective") }}', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: 'objective_id=' + encodeURIComponent(id)
+  }).then(r => {
+    if (!r.ok) { cb.checked = !cb.checked; return; }
+    if (cb.checked) {
+      label.style.color = '#555';
+      label.style.textDecoration = 'line-through';
+      badge.className = 'obj-badge badge badge-green';
+      badge.style.display = '';
+      badge.textContent = 'Done';
+    } else {
+      label.style.color = '';
+      label.style.textDecoration = '';
+      badge.className = 'obj-badge';
+      badge.style.display = 'none';
+      badge.textContent = '';
+    }
+    // If all objectives in this lab are now done/undone, reload to update lock state
+    const labName = row.dataset.lab;
+    const total = parseInt(row.dataset.total);
+    const labRows = document.querySelectorAll('div[data-lab="' + labName + '"]');
+    const doneCount = [...labRows].filter(r => r.querySelector('input[type=checkbox]').checked).length;
+    if (doneCount === total || doneCount === total - 1) location.reload();
+  }).catch(() => cb.checked = !cb.checked);
+}
+</script>
 {% endblock %}
